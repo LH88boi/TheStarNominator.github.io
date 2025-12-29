@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>0°C - 女性力量策展</title>
+    
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- 引入 React 和 ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    
+    <!-- 引入 Babel 用于解析 JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- 预加载字体 -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@300;400;700;900&family=IM+Fell+English&display=swap" rel="stylesheet">
+
+    <style>
+        /* 自定义全局样式补充 */
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #e8e6df;
+        }
+        /* 隐藏滚动条但保留功能 */
+        .custom-scrollbar::-webkit-scrollbar { 
+            width: 0px; 
+            background: transparent; 
+        }
+        .animate-fade-in { animation: fade-in 0.8s ease-out forwards; }
+        .animate-fade-out { animation: fade-out 0.8s ease-in forwards; }
+        .animate-fade-in-up { animation: fade-in-up 0.5s ease-out forwards; }
+        .animate-pulse-slow { animation: pulse-slow 3s infinite; }
+        
+        /* 修复旋转元素闪烁/撕裂的关键样式 */
+        .fix-flicker {
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            transform-style: preserve-3d;
+            -webkit-transform-style: preserve-3d;
+            will-change: transform;
+        }
+        
+        @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes fade-out { from { opacity: 1; } to { opacity: 0; } }
+        @keyframes fade-in-up { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes pulse-slow { 
+            0%, 100% { opacity: 1; } 
+            50% { opacity: 0.5; } 
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        // --- 0. 环境适配与图标组件 (JSX 内联版) ---
+        const { useState, useEffect, useRef } = React;
+
+        // 基础图标容器
+        const IconBase = ({ children, className, strokeWidth = 2, ...props }) => (
+            <svg 
+                xmlns="http://www.w3.org/2000/svg" 
+                width="24" 
+                height="24" 
+                viewBox="0 0 24 24" 
+                fill="none" 
+                stroke="currentColor" 
+                strokeWidth={strokeWidth} 
+                strokeLinecap="round" 
+                strokeLinejoin="round" 
+                className={className} 
+                {...props}
+            >
+                {children}
+            </svg>
+        );
+
+        // --- 直接定义的 JSX 图标组件 ---
+        
+        const Star = (props) => (
+            <IconBase {...props}>
+                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+            </IconBase>
+        );
+
+        const ArrowRight = (props) => (
+            <IconBase {...props}>
+                <path d="M5 12h14" />
+                <path d="m12 5 7 7-7 7" />
+            </IconBase>
+        );
+
+        const Check = (props) => (
+            <IconBase {...props}>
+                <path d="M20 6 9 17l-5-5" />
+            </IconBase>
+        );
+
+        const Feather = (props) => (
+            <IconBase {...props}>
+                <path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z" />
+                <line x1="16" x2="2" y1="8" y2="22" />
+                <line x1="17.5" x2="9" y1="15" y2="15" />
+            </IconBase>
+        );
+
+        const Music = (props) => (
+            <IconBase {...props}>
+                <path d="M9 18V5l12-2v13" />
+                <circle cx="6" cy="18" r="3" />
+                <circle cx="18" cy="16" r="3" />
+            </IconBase>
+        );
+
+        const Snowflake = (props) => (
+            <IconBase {...props}>
+                <line x1="2" x2="22" y1="12" y2="12" />
+                <line x1="12" x2="12" y1="2" y2="22" />
+                <path d="m20 16-4-4 4-4" />
+                <path d="m4 8 4 4-4 4" />
+                <path d="m16 4-4 4-4-4" />
+                <path d="m8 20 4-4 4 4" />
+            </IconBase>
+        );
+
+        const RotateCw = (props) => (
+            <IconBase {...props}>
+                <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
+                <path d="M21 3v5h-5" />
+            </IconBase>
+        );
+
+        // --- 1. 样式常量 ---
+        const fontStyleZh = { 
+            fontFamily: '"Noto Serif SC", serif',
+            color: '#2c2c2c' 
+        };
+
+        const fontStyleEn = { 
+            fontFamily: '"IM Fell English", serif' 
+        };
+
+        // --- 2. 核心逻辑：文案生成 ---
+        const generateManifesto = (name, moment, lesson) => {
+            return {
+                zh: {
+                    bodyStart: `向我们证明：`, 
+                    bodyEnd: lesson,
+                    slogan: "我们在不同的温度沸腾",
+                    title: "女性\n力量"
+                },
+                en: {
+                    slogan: "WE RISE BY LIFTING OTHERS",
+                    title: "THE POWER\nOF BEING SEEN",
+                    quote: "“Women belong in all places where decisions are being made.”",
+                    author: "— Ruth Bader Ginsburg"
+                }
+            };
+        };
+
+        // --- 3. 子组件 ---
+
+        const ChatBubble = ({ role, content }) => {
+            const isAI = role === 'ai';
+            return (
+                <div className={`flex gap-4 mb-6 animate-fade-in-up ${isAI ? '' : 'justify-end'}`}>
+                    {isAI && (
+                        <div className="w-8 h-8 rounded-full bg-[#8b575c] text-[#f2f0e6] flex items-center justify-center shrink-0 mt-1 shadow-sm border border-[#8b575c]">
+                            <Feather className="w-4 h-4" />
+                        </div>
+                    )}
+                    <div 
+                        className={`
+                            max-w-[85%] p-5 text-[15px] leading-loose shadow-sm whitespace-pre-wrap relative
+                            ${isAI 
+                                ? 'bg-white text-[#2c2c2c] rounded-tr-xl rounded-br-xl rounded-bl-xl border border-[#e6e2d8]' 
+                                : 'bg-[#2c2c2c] text-[#f2f0e6] rounded-tl-xl rounded-bl-xl rounded-br-xl'
+                            }
+                        `}
+                        style={fontStyleZh}
+                    >
+                        {/* 纸张纹理叠加 (仅AI气泡) */}
+                        {isAI && <div className="absolute inset-0 opacity-10 pointer-events-none rounded-tr-xl rounded-br-xl rounded-bl-xl" style={{backgroundImage: `url("https://www.transparenttextures.com/patterns/cream-paper.png")`}}></div>}
+                        <div className="relative z-10" style={{ color: isAI ? '#2c2c2c' : '#f2f0e6' }}>{content}</div>
+                    </div>
+                </div>
+            );
+        };
+
+        const ThinkingBubble = () => (
+            <div className="flex gap-4 mb-6 animate-pulse">
+                <div className="w-8 h-8 rounded-full bg-[#8b575c] text-[#f2f0e6] flex items-center justify-center shrink-0 mt-1 shadow-sm border border-[#8b575c]">
+                    <Feather className="w-4 h-4" />
+                </div>
+                <div className="bg-white p-4 rounded-tr-xl rounded-br-xl rounded-bl-xl border border-[#e6e2d8] flex items-center gap-2">
+                    <span className="w-1.5 h-1.5 bg-[#8b575c] rounded-full opacity-60"></span>
+                    <span className="w-1.5 h-1.5 bg-[#8b575c] rounded-full opacity-60"></span>
+                    <span className="w-1.5 h-1.5 bg-[#8b575c] rounded-full opacity-60"></span>
+                </div>
+            </div>
+        );
+
+        // --- 4. 页面视图组件 ---
+
+        // [视图1] 首页
+        const ZeroDegreeGate = ({ onVerify }) => {
+            return (
+                <div 
+                    className="flex flex-col items-center justify-center min-h-screen bg-[#e8e6df] p-6 relative overflow-hidden" 
+                    style={fontStyleZh}
+                >
+                    <div className="absolute inset-0 opacity-40 pointer-events-none" style={{backgroundImage: `url("https://www.transparenttextures.com/patterns/cream-paper.png")`}}></div>
+
+                    {/* 修复 Bug: 添加 fix-flicker 类
+                       这些旋转的背景卡片在某些屏幕上会导致“电视故障”般的闪烁
+                       fix-flicker 开启了 GPU 加速和背面可见性隐藏
+                    */}
+                    <div className="absolute top-1/2 left-1/2 w-[85vw] max-w-lg h-[60vh] bg-[#dcd8cf] shadow-lg transform -translate-x-1/2 -translate-y-1/2 -rotate-3 rounded-sm border border-[#d4d0c6] fix-flicker"></div>
+                    <div className="absolute top-1/2 left-1/2 w-[85vw] max-w-lg h-[60vh] bg-[#f2f0e6] shadow-xl transform -translate-x-1/2 -translate-y-1/2 rotate-2 rounded-sm border border-[#e6e2d8] fix-flicker"></div>
+
+                    <div className="relative z-10 w-full max-w-lg bg-[#fdfbf7] p-10 shadow-2xl transform rotate-0 rounded-sm border border-white/50 flex flex-col items-center animate-fade-in-up">
+                        <div className="absolute inset-0 opacity-30 pointer-events-none" style={{backgroundImage: `url("https://www.transparenttextures.com/patterns/cream-paper.png")`}}></div>
+                        
+                        <div className="relative z-10 flex flex-col items-center">
+                            <div className="mb-8 inline-flex items-center justify-center p-3 border border-[#8b575c]/30 rounded-full">
+                                <Snowflake className="w-6 h-6 text-[#8b575c]" strokeWidth={1.5} />
+                            </div>
+                            
+                            <h1 className="text-7xl font-thin tracking-[0.1em] mb-8 text-[#2c2c2c] select-none" style={{ fontWeight: 300 }}>
+                                0°C
+                            </h1>
+                            
+                            <div className="space-y-8 text-[#5c5550] leading-loose text-base tracking-widest font-light text-center">
+                                <p>
+                                    标准大气压下<br/>
+                                    <span className="text-[#2c2c2c] border-b border-[#8b575c]/30 pb-2">冰与水</span> 在这里碰撞
+                                </p>
+                                
+                                <p>
+                                    生命和秘密<br/>
+                                    从此刻开始 <span className="text-[#8b575c] font-medium bg-[#8b575c]/10 px-2 py-1 rounded">坚韧生长</span>
+                                </p>
+                            </div>
+
+                            <button 
+                                onClick={onVerify}
+                                className="mt-14 group relative px-10 py-3 bg-[#2c2c2c] text-[#f2f0e6] shadow-lg hover:bg-[#8b575c] transition-all duration-300 rounded-sm overflow-hidden"
+                            >
+                                <span className="relative flex items-center gap-3 tracking-[0.2em] text-xs group-hover:gap-5 transition-all">
+                                    触碰 · 破冰 <ArrowRight className="w-3 h-3" />
+                                </span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // [视图2] 策展工坊
+        const Workshop = ({ onComplete }) => {
+            const [messages, setMessages] = useState([
+                { role: 'ai', content: "嘿，欢迎来到这里。刚才的 0°C 很安静，对吗？在那片冰层之下，藏着无数等待被看见的生命力。\n\n今天，你想向我们介绍的主角是谁？" }
+            ]);
+            const [inputValue, setInputValue] = useState("");
+            const [isTyping, setIsTyping] = useState(false);
+            const [step, setStep] = useState(0); 
+            const [formData, setFormData] = useState({ name: '', moment: '', lesson: '' });
+            
+            // 使用淡出动画状态代替原来的 Loading 状态
+            const [isFadingOut, setIsFadingOut] = useState(false);
+            
+            const messagesEndRef = useRef(null);
+
+            useEffect(() => {
+                messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+            }, [messages, isTyping]);
+
+            const handleSend = () => {
+                if (!inputValue.trim()) return;
+                
+                const text = inputValue.trim();
+                setInputValue(""); 
+                
+                setMessages(prev => [...prev, { role: 'user', content: text }]);
+                
+                let newData = { ...formData };
+                if (step === 0) newData.name = text;
+                if (step === 1) newData.moment = text;
+                if (step === 2) newData.lesson = text;
+                setFormData(newData);
+
+                // 最后一步不需要 AI 思考回复，直接跳转
+                if (step === 2) {
+                    // 开始淡出
+                    setIsFadingOut(true);
+                    // 0.8秒动画结束后切换视图
+                    setTimeout(() => {
+                        onComplete(newData);
+                    }, 800);
+                } else {
+                    setIsTyping(true);
+                    setTimeout(() => {
+                        setIsTyping(false);
+                        if (step === 0) {
+                            setMessages(prev => [...prev, { role: 'ai', content: `提到 ${text}，你脑海中浮现的第一个画面是什么？\n\n请描述那个给你留下最深印象的瞬间。` }]);
+                            setStep(1);
+                        } else if (step === 1) {
+                            setMessages(prev => [...prev, { role: 'ai', content: `这一刻被记录下来了。\n\n看着这个画面，你觉得她教会了你什么？或者说，你从她身上获得了什么力量？` }]);
+                            setStep(2);
+                        }
+                    }, 600);
+                }
+            };
+
+            const handleKeyDown = (e) => {
+                if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                    e.preventDefault();
+                    handleSend();
+                }
+            };
+
+            return (
+                <div className={`flex flex-col h-screen bg-[#F2F0E6] transition-opacity ${isFadingOut ? 'animate-fade-out' : ''}`} style={fontStyleZh}>
+                    {/* 纹理 */}
+                    <div className="absolute inset-0 opacity-40 pointer-events-none" style={{backgroundImage: `url("https://www.transparenttextures.com/patterns/cream-paper.png")`}}></div>
+
+                    {/* Top Bar */}
+                    <div className="flex-none bg-[#F2F0E6]/95 backdrop-blur-sm border-b border-[#e6e2d8] px-6 py-4 z-10 flex justify-between items-center shadow-sm relative">
+                        <span className="font-bold text-[#2c2c2c] flex items-center gap-2 text-sm tracking-widest">
+                            <Music className="w-4 h-4 text-[#8b575c]" /> 策展进度
+                        </span>
+                        <div className="flex gap-2">
+                            {[0, 1, 2].map(i => (
+                                <div key={i} className={`h-1 w-8 rounded-full ${i <= step ? 'bg-[#8b575c]' : 'bg-[#dcd6cc]'}`} />
+                            ))}
+                        </div>
+                    </div>
+
+                    {/* Chat Area */}
+                    <div className="flex-1 overflow-y-auto p-4 w-full relative z-0">
+                        <div className="max-w-2xl mx-auto pt-6">
+                            {messages.map((msg, idx) => (
+                                <ChatBubble key={idx} role={msg.role} content={msg.content} />
+                            ))}
+                            {isTyping && <ThinkingBubble />}
+                            <div ref={messagesEndRef} className="h-4" />
+                        </div>
+                    </div>
+
+                    {/* Input Area */}
+                    <div className="flex-none bg-[#F2F0E6] border-t border-[#e6e2d8] p-4 z-20 relative">
+                        <div className="max-w-2xl mx-auto flex gap-3 items-end">
+                            <textarea
+                                className="flex-1 bg-white border border-[#dcd6cc] rounded-lg px-4 py-3 focus:outline-none focus:border-[#8b575c] resize-none text-base shadow-sm text-[#2c2c2c]"
+                                style={{ ...fontStyleZh, minHeight: '56px', maxHeight: '120px' }}
+                                placeholder={isTyping ? "AI 正在整理..." : "请输入..."}
+                                value={inputValue}
+                                onChange={(e) => setInputValue(e.target.value)}
+                                onKeyDown={handleKeyDown}
+                                disabled={isTyping || isFadingOut}
+                                rows={1}
+                            />
+                            <button 
+                                onClick={handleSend}
+                                disabled={!inputValue.trim() || isTyping || isFadingOut}
+                                className="bg-[#2c2c2c] text-white p-3 rounded-lg disabled:opacity-50 hover:bg-[#8b575c] h-[56px] w-[56px] flex items-center justify-center shrink-0 transition-colors shadow-lg"
+                            >
+                                <ArrowRight className="w-5 h-5" />
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // [视图3] 海报生成
+        const PosterReveal = ({ data }) => {
+            const [isFlipped, setIsFlipped] = useState(false);
+            const [content, setContent] = useState(null);
+            
+            const frontRef = useRef(null);
+            const backRef = useRef(null);
+
+            useEffect(() => {
+                setContent(generateManifesto(data.name, data.moment, data.lesson));
+            }, [data]);
+
+            if (!content) return null;
+
+            return (
+                <div className="min-h-screen bg-[#2a2626] flex flex-col items-center justify-center p-4 relative overflow-hidden animate-fade-in" style={fontStyleZh}>
+                    <div className="text-center mb-10 relative z-10 text-[#d4d4d4]">
+                        <div className="inline-flex items-center gap-2 bg-white/10 border border-white/10 px-5 py-2 rounded-full mb-4 backdrop-blur-sm">
+                            <Check className="w-4 h-4 text-[#8b575c]" /> <span className="tracking-widest text-sm">书签已生成</span>
+                        </div>
+                    </div>
+
+                    {/* 书签容器 */}
+                    <div className="relative w-full max-w-[300px]" style={{ aspectRatio: '1/2.2', perspective: '1000px' }}>
+                        <div 
+                            className="w-full h-full relative transition-transform duration-700 shadow-2xl cursor-pointer"
+                            style={{ transformStyle: 'preserve-3d', transform: isFlipped ? 'rotateY(180deg)' : 'rotateY(0)' }}
+                            onClick={() => setIsFlipped(!isFlipped)}
+                        >
+                            
+                            {/* === 正面 (中文) === */}
+                            <div ref={frontRef} className="absolute inset-0 w-full h-full bg-[#fdfbf7] rounded-sm flex flex-col overflow-hidden shadow-[0_20px_50px_rgba(0,0,0,0.4)] border-r-2 border-b-2 border-[#dcd6cc]" style={{ backfaceVisibility: 'hidden' }}>
+                                <div className="absolute inset-0 opacity-40 pointer-events-none" style={{backgroundImage: `url("https://www.transparenttextures.com/patterns/cream-paper.png")`}}></div>
+                                
+                                <div className="w-full h-10 flex justify-center items-center relative shrink-0 z-10">
+                                   <div className="w-3 h-3 rounded-full bg-[#2c2825] shadow-inner"></div>
+                                   <div className="absolute top-0 w-8 h-20 bg-[#8b575c] shadow-md z-0" style={{top: '-35px', clipPath: 'polygon(0 0, 100% 0, 100% 100%, 50% 85%, 0 100%)'}}></div>
+                                </div>
+
+                                {/* Header */}
+                                <div className="px-6 text-center shrink-0 mt-6 relative z-10">
+                                    <p className="text-[#8b575c] text-xs tracking-[0.2em] mb-4 border-b border-[#8b575c]/30 pb-2 inline-block font-bold">
+                                        {content.zh.slogan}
+                                    </p>
+                                    <h1 className="text-4xl font-black text-[#2c2825] tracking-wide mb-3 leading-tight whitespace-pre-wrap">
+                                        {content.zh.title}
+                                    </h1>
+                                    <div className="flex justify-center mt-2">
+                                        <Star className="w-6 h-6 text-[#8b575c] fill-current" />
+                                    </div>
+                                </div>
+
+                                {/* Body */}
+                                <div className="flex-1 px-6 flex flex-col justify-center items-center w-full relative z-10">
+                                    <h2 className="text-xl font-bold text-[#2c2825] text-center mb-6 pb-2 border-b border-[#e6e2d8] w-full">
+                                        {data.name}
+                                    </h2>
+                                    <div className="text-[#5c5550] text-[14px] leading-loose text-justify whitespace-pre-wrap relative pl-2 w-full">
+                                         <div className="float-left mr-3 mb-0">
+                                            <span className="text-4xl font-black text-[#fdfbf7] bg-[#8b575c] w-12 h-12 flex items-center justify-center rounded-sm shadow-sm leading-none pb-1 box-border">
+                                              她
+                                            </span>
+                                         </div>
+                                         <span className="font-bold text-[#2c2825]">{content.zh.bodyStart}</span>
+                                         <span className="block mt-3 border-l-2 border-[#8b575c]/20 pl-3">{content.zh.bodyEnd}</span>
+                                    </div>
+                                </div>
+
+                                <div className="p-4 text-center shrink-0 border-t border-[#e6e2d8] text-[10px] text-[#8b575c] relative z-10">
+                                    {new Date().getFullYear()} • 纪念书签
+                                </div>
+                                <RotateCw className="absolute bottom-3 right-3 w-4 h-4 text-[#dcd6cc]" />
+                            </div>
+
+                            {/* === 背面 (英文) === */}
+                            <div ref={backRef} className="absolute inset-0 w-full h-full bg-[#5a2e2e] rounded-sm flex flex-col overflow-hidden text-[#e0e0e0] shadow-[0_20px_50px_rgba(0,0,0,0.5)] border-l border-t border-[#7a3e3e]" style={{ backfaceVisibility: 'hidden', transform: 'rotateY(180deg)' }}>
+                               <div className="absolute inset-0 opacity-30 pointer-events-none" style={{backgroundImage: `url("https://www.transparenttextures.com/patterns/leather-nude.png")`}}></div>
+
+                                <div className="w-full h-10 flex justify-center items-center relative shrink-0 z-10">
+                                   <div className="w-3 h-3 rounded-full bg-[#1a1515] shadow-inner border border-[#7a3e3e]"></div>
+                                </div>
+
+                                <div className="px-6 text-center shrink-0 mt-6 relative z-10">
+                                    <p className="text-[#e8b4b4] text-[9px] tracking-[0.2em] mb-4 border-b border-[#e8b4b4]/30 pb-2 inline-block uppercase font-bold" style={fontStyleEn}>
+                                        {content.en.slogan}
+                                    </p>
+                                    <h1 className="text-2xl font-bold text-[#f7f5f0] tracking-widest leading-tight uppercase mb-3 whitespace-pre-wrap" style={fontStyleEn}>
+                                        {content.en.title}
+                                    </h1>
+                                </div>
+
+                                <div className="flex-1 px-6 flex flex-col justify-center items-center relative w-full text-center z-10">
+                                    <div className="flex justify-center mb-6">
+                                        <Star className="w-5 h-5 text-[#e8b4b4] fill-current opacity-90" />
+                                    </div>
+
+                                    <h2 className="text-lg font-bold text-[#e8b4b4] text-center mb-8 pb-2 border-b border-[#7a3e3e] w-full uppercase tracking-widest" style={fontStyleEn}>
+                                        {data.name}
+                                    </h2>
+
+                                    <div className="text-[#f7f5f0] text-lg leading-relaxed italic mb-4" style={fontStyleEn}>
+                                        {content.en.quote}
+                                    </div>
+                                    
+                                    <div className="text-[#e8b4b4] text-xs tracking-widest uppercase mt-2" style={fontStyleEn}>
+                                        {content.en.author}
+                                    </div>
+                                </div>
+
+                                <div className="p-4 text-center shrink-0 border-t border-[#7a3e3e] text-[10px] text-[#cca3a3] uppercase tracking-widest relative z-10" style={fontStyleEn}>
+                                    Collection No. {Math.floor(Math.random() * 999)}
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // --- 主程序 ---
+        function StarNominator() {
+            const [view, setView] = useState('gate'); 
+            const [finalData, setFinalData] = useState(null);
+
+            return (
+                <div style={fontStyleZh}>
+                    {view === 'gate' && <ZeroDegreeGate onVerify={() => setView('workshop')} />}
+                    {view === 'workshop' && <Workshop onComplete={(data) => { setFinalData(data); setView('poster'); }} />}
+                    {view === 'poster' && finalData && <PosterReveal data={finalData} />}
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<StarNominator />);
+    </script>
+</body>
+</html>
